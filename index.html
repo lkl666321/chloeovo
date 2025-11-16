@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>和哥哥♡聊天室</title>
+<style>
+@font-face {
+  font-family: 'CustomFont';
+  src: url('https://files.catbox.moe/9bzr8j.ttf') format('truetype');
+}
+
+* {
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'CustomFont',"微软雅黑",sans-serif;
+}
+
+body {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  background:#fbeaf3;
+}
+
+.phone-frame {
+  width:380px;
+  height:680px;
+  border-radius:25px;
+  border:4px solid #f8d6e8;
+  overflow:hidden;
+  position:relative;
+}
+
+/* 背景图透明覆盖 */
+.phone-bg {
+  width:100%;
+  height:100%;
+  background-image:url('https://files.catbox.moe/q6n8yo.jpeg');
+  background-size:cover;
+  background-position:center;
+  opacity:0.7;
+  position:absolute;
+  z-index:0;
+}
+
+.white-layer {
+  position:absolute;
+  inset:0;
+  background:rgba(255,255,255,0.7);
+  z-index:1;
+}
+
+/* 内容层 */
+.content {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  padding:10px;
+}
+
+/* 动态日期 */
+.top-date {
+  text-align:center;
+  font-size:14px;
+  color:#999;
+  margin:5px 0;
+}
+
+/* 聊天区 */
+.chat-container {
+  flex:1;
+  overflow-y:auto;
+  padding:5px 5px 0;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+/* 气泡容器 */
+.bubble-wrap {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+}
+
+/* 对方（左侧） */
+.other {
+  align-items:flex-start;
+}
+.other .bubble {
+  background:rgba(255,245,240,0.8);
+  color:#555;
+  border-radius:14px 14px 14px 4px;
+  max-width:75%;
+  padding:8px 12px;
+  font-size:13px;
+  line-height:1.4;
+  position:relative;
+  margin-left:8px;
+}
+.other .bubble .time {
+  font-size:10px;
+  opacity:0.6;
+  margin-top:4px;
+  text-align:right;
+}
+.other .bubble::after {
+  content:'';
+  position:absolute;
+  left:-6px;
+  bottom:8px;
+  width:10px;
+  height:10px;
+  background:inherit;
+  border-radius:0 0 0 5px;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+/* 自己（右侧-粉色气泡） */
+.me {
+  align-items:flex-end;
+}
+.me .bubble {
+  background:rgba(255, 220, 230, 0.8);
+  color:#8a4b62;
+  border-radius:14px 14px 4px 14px;
+  max-width:75%;
+  padding:8px 12px;
+  font-size:13px;
+  line-height:1.4;
+  position:relative;
+  margin-right:8px;
+}
+.me .bubble .time {
+  font-size:10px;
+  opacity:0.6;
+  margin-top:4px;
+  text-align:right;
+}
+.me .bubble::after {
+  content:'';
+  position:absolute;
+  right:-6px;
+  bottom:8px;
+  width:10px;
+  height:10px;
+  background:inherit;
+  border-radius:0 0 5px 0;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.me .readstatus {
+  font-size:9px;
+  opacity:0.5;
+  margin-top:2px;
+  margin-right:8px;
+  text-align:right;
+}
+
+/* 输入 + 发送 + 底部头像 */
+.bottom-area {
+  margin-top:10px;
+}
+.input-area {
+  display:flex;
+  gap:6px;
+  padding:6px 0;
+}
+input {
+  flex:1;
+  border-radius:20px;
+  padding:8px 12px;
+  border:1px solid #f3c9dd;
+  outline:none;
+  font-size:13px;
+  background:rgba(255,255,255,0.8);
+}
+button.send {
+  background:#f2b6d0;
+  border:none;
+  padding:7px 14px;
+  border-radius:18px;
+  color:white;
+  cursor:pointer;
+}
+.bottom-avatars {
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin-top:5px;
+}
+.bottom-avatars img {
+  width:35px;
+  height:35px;
+  border-radius:50%;
+  border:2px solid #f8d6e8;
+}
+.save-btn {
+  position:absolute;
+  bottom:15px;
+  right:15px;
+  background:#f2b6d0;
+  border:none;
+  padding:5px 10px;
+  border-radius:10px;
+  color:white;
+  font-size:12px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="phone-bg"></div>
+  <div class="white-layer"></div>
+
+  <div class="content">
+    <!-- 动态日期 -->
+    <div class="top-date"></div>
+
+    <!-- 聊天区 -->
+    <div id="chat" class="chat-container"></div>
+
+    <!-- 输入 + 底部头像 -->
+    <div class="bottom-area">
+      <div class="input-area">
+        <input id="inputMsg" placeholder="给哥哥发消息...">
+        <button class="send" onclick="sendMsg()">发送</button>
+      </div>
+      <div class="bottom-avatars">
+        <img src="https://files.catbox.moe/dey004.jpeg" alt="对方头像">
+        <img src="https://files.catbox.moe/bocv03.jpeg" alt="自己头像">
+      </div>
+    </div>
+
+    <!-- 保存聊天记录按钮 -->
+    <button class="save-btn">保存聊天记录</button>
+  </div>
+</div>
+
+<script>
+// 对方回复库
+const replies = [
+  "Hi", "你好呀", "在呢", "怎么了？", "今天过得怎么样？", "最近还好吗？", "好久不见！", "想你了", "晚上好", "早安", "午安", 
+  "我同意。", "嗯，听起来确实是这样。", "我明白了，谢谢你的解释。", "好的，稍后我们再聊。", 
+  "我理解你的意思。", "这个想法很有创意。", "好的，我记下了。", "谢谢你的关心。", "很高兴能帮到你！", 
+  "有什么新消息吗？", "保持联系！", "祝你有个美好的一天。", "很高兴听到这个消息！", "我希望能帮上忙。", 
+  "不要担心，一切都会好起来的。", "祝你好运！", "或者我们可以换个思路？", 
+  "你最近在忙些什么呢？", "这个周末你有什么计划吗？", 
+  "我想我们应该讨论一下这个问题。", "我很想听听你的想法。", 
+  "告诉我更多。", "你认为下一步是什么？", "我们应该如何解决这个问题？", 
+  "这是一个很好的问题，我需要仔细考虑。", "你有什么建议吗？", "这对我来说是个新领域。", 
+  "让我们一起努力。", "这个周末过得怎么样？", "最近读了什么有趣的书吗？", 
+  "有没有什么让你感到惊喜的事情？", "感觉今天效率很高呢！", "我正在学习一些新的东西，你呢？", 
+  "有什么让你最近特别兴奋的事情吗？", "今天的天气真不错啊！", "哈哈，这个很有趣。", 
+  "收到，我会尽快查看的。", "让我想想怎么回答这个问题。", "期待。", "你希望我是谁？", "抱歉🥺。", 
+  "感觉今天效率很高呢！", "或者我们可以换个思路？", "我正在学习一些新的东西，你呢？", 
+  "有什么让你最近特别兴奋的事情吗？", "我完全理解你的感受，有时候事情确实会让人感到困惑。", 
+  "这个问题很有意思，让我仔细思考一下再给你回复。", "感谢你分享这些想法，它们让我对这个问题有了新的认识。", 
+  "我觉得我们可以从不同的角度来看待这个问题，或许会有新的发现。", "你的观点很有启发性，给了我很多思考的方向。", 
+  "我明白你的担忧，让我们一起想办法解决这个问题。", "这确实是个挑战，但我相信我们能够找到合适的解决方案。", 
+  "你的建议很有价值，我会认真考虑并尝试实施的。", "我感受到了你的热情，这让我也对这件事充满了期待。", 
+  "虽然目前的情况有些复杂，但我相信一切都会好起来的。", "嗯", "好的", "明白", "收到", "了解", "OK", 
+  "可以", "没问题", "当然", "确实", "没错", "同意", "理解", "谢谢", "不客气", "抱歉", "没关系", 
+  "稍等", "马上", "好的呢", "我正在开会，稍后回复你。", "现在有点忙，等会儿再聊。", 
+  "手机快没电了，晚点联系。", "信号不太好，可能回复会延迟。", "我正在开车，到了再回复。", 
+  "这个问题我需要查一下资料再回答。", "我需要和团队讨论一下这个问题。", 
+  "让我确认一下信息再给你准确答复。", "我想你了。", "你好", "测试", "再测试", "增加消息"
+];
+
+// 获取当前北京时间（动态日期）
+function getCurrentDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}/${month}/${day}`;
+}
+
+// 生成随机时分秒
+function randomTime() {
+  const t = new Date();
+  return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+}
+
+// 追加消息
+function appendMessage(text, who) {
+  const chat = document.getElementById("chat");
+  const wrap = document.createElement("div");
+  wrap.className = `bubble-wrap ${who}`;
+
+  const time = randomTime();
+  let bubbleHtml = "";
+
+  if (who === "other") {
+    // 对方消息：仅气泡（含文本+时间）
+    bubbleHtml = `
+      <div class="bubble">
+        ${text}
+        <div class="time">${time}</div>
+      </div>
+    `;
+  } else {
+    // 自己消息：气泡（含文本+时间） + 已读/未读
+    const readState = Math.random() > 0.5 ? "已读" : "未读";
+    bubbleHtml = `
+      <div class="bubble">
+        ${text}
+        <div class="time">${time}</div>
+      </div>
+      <div class="readstatus">${readState}</div>
+    `;
+    // 模拟未读转已读
+    if (readState === "未读") {
+      setTimeout(() => {
+        wrap.querySelector('.readstatus').textContent = "已读";
+      }, 2000 + Math.random() * 3000);
+    }
+  }
+
+  wrap.innerHTML = bubbleHtml;
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// 发送消息
+function sendMsg() {
+  const input = document.getElementById("inputMsg");
+  const msg = input.value.trim();
+  if (!msg) return;
+  appendMessage(msg, "me");
+  input.value = "";
+  simulateReply();
+}
+
+// 模拟对方回复
+function simulateReply() {
+  const delay = 1000 + Math.random() * 3000;
+  setTimeout(() => {
+    // 10%概率不回复
+    if (Math.random() < 0.1) return;
+    // 20%概率主动发消息（这里整合在回复逻辑中，随机选回复）
+    const randomReply = replies[Math.floor(Math.random() * replies.length)];
+    appendMessage(randomReply, "other");
+  }, delay);
+}
+
+// 回车发送
+document.getElementById("inputMsg").addEventListener("keydown", e=>{
+  if(e.key==="Enter") sendMsg();
+});
+
+// 页面加载时设置当前日期
+window.onload = function() {
+  document.querySelector('.top-date').textContent = getCurrentDate();
+};
+</script>
+
+</body>
+</html>
